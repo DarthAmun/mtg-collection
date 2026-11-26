@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MTG Collection</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>MTG Collection</h1>
+  <div class="stats">
+    <div><span id="statCards">0</span><small id="statCardsLabel">cards</small></div>
+    <div><span id="statUnique">0</span><small>entries</small></div>
+    <div><span id="statValue">–</span><small>est. value</small></div>
+    <div><span id="statDataDate">–</span><small>prices from</small></div>
+  </div>
+  <div class="actions">
+    <select id="currency" title="Currency for prices">
+      <option value="eur">EUR €</option>
+      <option value="usd">USD $</option>
+    </select>
+    <button id="updateBtn" title="Download the latest card data and prices from Scryfall">Update card data</button>
+    <div class="menu">
+      <button id="exportBtn" class="primary">Export ▾</button>
+      <div class="menu-list" id="exportMenu" hidden>
+        <label class="menu-opt">Proxies
+          <select id="exportProxies">
+            <option value="exclude">Leave out (sales list)</option>
+            <option value="all">Include, marked as proxy</option>
+            <option value="only">Only proxies</option>
+          </select>
+        </label>
+        <hr>
+        <button class="menu-item" data-export="csv">CSV – full detail (spreadsheet / buyers)</button>
+        <button class="menu-item" data-export="moxfield">CSV – Moxfield / Archidekt import</button>
+        <button class="menu-item" data-export="text">Text list (4 Name (SET) 123)</button>
+        <button class="menu-item" data-export="json">JSON backup</button>
+        <hr>
+        <label class="menu-item">Restore JSON backup…<input type="file" id="importFile" accept=".json" hidden></label>
+        <button class="menu-item" id="dataFolderBtn">Open data folder</button>
+      </div>
+    </div>
+  </div>
+  <div id="catBanner" class="banner" hidden>
+    <span id="catText"></span>
+    <progress id="catProg" max="1" value="0"></progress>
+  </div>
+</header>
+
+<main>
+  <section class="panel add">
+    <h2>Add cards</h2>
+
+    <fieldset class="defaults">
+      <legend>Applied to every card you add</legend>
+      <label>Qty <input type="number" id="dQty" min="1" value="1"></label>
+      <label>Finish
+        <select id="dFinish"><option value="nonfoil">Non-foil</option><option value="foil">Foil</option><option value="etched">Etched</option></select>
+      </label>
+      <label>Condition
+        <select id="dCond">
+          <option value="NM">NM</option><option value="LP">LP</option><option value="MP">MP</option>
+          <option value="HP">HP</option><option value="DMG">DMG</option>
+        </select>
+      </label>
+      <label class="lang">Language <select id="dLang"></select></label>
+      <label class="proxy-toggle" title="Mark the cards you add as proxies (not real cards)">
+        <input type="checkbox" id="dProxy"> Proxy
+      </label>
+    </fieldset>
+
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="set" class="active">Set + number <kbd>fast</kbd></button>
+      <button role="tab" data-tab="name">Search by name</button>
+    </div>
+
+    <div class="tab" id="tab-set">
+      <p class="hint">Look at the bottom-left of the card: set code (e.g. <b>MH3</b>) and collector number (e.g. <b>123</b>). The set stays filled in, so you can type number → Enter → number → Enter.</p>
+      <form id="setForm" class="row">
+        <input id="setCode" placeholder="Set (e.g. MH3)" autocomplete="off" maxlength="6" required>
+        <input id="setNum" placeholder="No. (e.g. 123)" autocomplete="off" required>
+        <button class="primary" type="submit">Add</button>
+      </form>
+    </div>
+
+    <div class="tab" id="tab-name" hidden>
+      <div class="search">
+        <input id="nameInput" placeholder="Card name…" autocomplete="off">
+        <ul id="suggest" class="suggest" hidden></ul>
+      </div>
+      <input id="printFilter" placeholder="Filter printings by set…" hidden>
+      <div id="prints" class="prints"></div>
+    </div>
+
+    <div id="lastAdded" class="last" hidden></div>
+
+    <h3>Recently added <small>(this session)</small></h3>
+    <ul id="recent" class="recent"><li class="empty">Nothing yet.</li></ul>
+  </section>
+
+  <section class="panel coll">
+    <div class="coll-head">
+      <h2>Collection</h2>
+      <input id="filter" type="search" placeholder="Filter by name, set, notes…">
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-sort="name">Name</th>
+            <th data-sort="set_code">Set</th>
+            <th data-sort="collector_number">No.</th>
+            <th data-sort="finish">Finish</th>
+            <th data-sort="condition">Cond.</th>
+            <th data-sort="language">Lang</th>
+            <th data-sort="proxy" title="Proxy (not a real card)">Proxy</th>
+            <th data-sort="quantity" class="num">Qty</th>
+            <th data-sort="price" class="num">Each</th>
+            <th data-sort="total" class="num">Total</th>
+            <th>Notes</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p id="emptyColl" class="empty-coll">Your collection is empty. Add your first card on the left.</p>
+    </div>
+  </section>
+</main>
+
+<img id="hoverImg" class="hover-img" alt="" hidden>
+<div id="toast" class="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

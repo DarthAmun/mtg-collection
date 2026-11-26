@@ -1,0 +1,60 @@
+{
+  "name": "mtg-collection",
+  "productName": "MTG Collection",
+  "version": "1.0.0",
+  "description": "Record your Magic: The Gathering collection and export it for selling",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --linux",
+    "install-app": "npm run dist && bash scripts/install-linux.sh",
+    "uninstall-app": "bash scripts/install-linux.sh --uninstall"
+  },
+  "devDependencies": {
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0"
+  },
+  "author": "MTG Collection",
+  "build": {
+    "appId": "local.mtg-collection",
+    "productName": "MTG Collection",
+    "files": [
+      "src/**/*",
+      "static/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "category": "Utility",
+      "icon": "build/icon.png",
+      "desktop": {
+        "entry": {
+          "Name": "MTG Collection",
+          "Comment": "Record your Magic: The Gathering collection"
+        }
+      },
+      "syncDesktopName": true
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.utilities"
+    }
+  },
+  "desktopName": "mtg-collection.desktop"
+}
