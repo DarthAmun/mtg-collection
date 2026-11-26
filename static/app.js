@@ -142,7 +142,7 @@ async function addCard(card) {
     const row = await api("/api/collection", { method: "POST", body: { scryfall_id: card.id, ...d } });
     state.recent.unshift({ row, qty: d.quantity });
     state.recent = state.recent.slice(0, 30);
-    showLast(card, `Added ${d.quantity}× · now ${row.quantity} in collection`);
+    showLast(card, `Added ${d.quantity}× · now ${row.quantity} in collection`, false, row);
     await reload();
     return true;
   } catch (e) {
@@ -151,7 +151,15 @@ async function addCard(card) {
   }
 }
 
-function showLast(card, msg, isErr = false) {
+// price of the card just added, shown big so you can sort out valuable cards while entering
+function priceLine(row, qty) {
+  if (row.proxy) return `<div class="added-price muted">Proxy – no value</div>`;
+  const p = priceOf(row);
+  if (p == null) return `<div class="added-price muted">No price available</div>`;
+  return `<div class="added-price ${p >= 10 ? "hot" : ""}">${money(p)}${qty > 1 ? ` <small>each · ${money(p * qty)} total</small>` : ""}</div>`;
+}
+
+function showLast(card, msg, isErr = false, row = null) {
   const el = $("#lastAdded");
   el.hidden = false;
   el.classList.toggle("err", isErr);
@@ -162,6 +170,7 @@ function showLast(card, msg, isErr = false) {
       ${card ? `<div><b>${esc(card.name)}</b></div>
       <div class="hint" style="margin:2px 0 6px">${esc(card.set_name || "")} · ${esc((card.set || "").toUpperCase())} #${esc(card.collector_number || "")}
         ${isErr ? "" : `· ${FINISH_LABEL[d.finish]} · ${d.condition} · ${LANGS[d.language]}${d.proxy ? " " + PROXY_BADGE : ""}`}</div>` : ""}
+      ${row ? priceLine(row, d.quantity) : ""}
       <div class="${isErr ? "msg" : "ok"}">${esc(msg)}</div>
     </div>`;
   renderRecent();
@@ -174,6 +183,7 @@ function renderRecent() {
     <li>
       <span class="t">${r.qty}× ${esc(r.row.name)} <span class="hint">${esc(r.row.set_code.toUpperCase())} #${esc(r.row.collector_number)}
         ${r.row.finish !== "nonfoil" ? `<span class="badge-foil">${FINISH_LABEL[r.row.finish]}</span>` : ""}${r.row.proxy ? PROXY_BADGE : ""}</span></span>
+      <span class="recent-price">${r.row.proxy ? "" : money(priceOf(r.row))}</span>
       <button data-undo="${i}" ${r.undone ? "disabled" : ""}>${r.undone ? "undone" : "Undo"}</button>
     </li>`).join("");
   ul.querySelectorAll("[data-undo]").forEach((b) => b.addEventListener("click", () => undo(+b.dataset.undo)));
@@ -207,17 +217,28 @@ function initSetForm() {
     if (!n) { num.focus(); return; }
     const btn = form.querySelector("button");
     btn.disabled = true;
+    let added = false;
     try {
       const card = await api(`/api/lookup?set=${encodeURIComponent(s)}&num=${encodeURIComponent(n)}`);
-      if (await addCard(card)) num.value = "";
-      else num.select();
+      added = await addCard(card);
     } catch (err) {
       showLast(null, `${s.toUpperCase()} #${n}: ${err.message}`, true);
-      num.select();
     } finally {
       btn.disabled = false;
-      num.focus();
     }
+    if (added) {
+      // back to the set field, all selected: type a new set to replace it, or Enter to keep it
+      num.value = "";
+      code.focus();
+      code.select();
+    } else {
+      num.focus();
+      num.select(); // most likely a typo in the number
+    }
+  });
+  // Enter in the set field with an empty number just moves on to the number
+  code.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !num.value.trim() && code.value.trim()) { e.preventDefault(); num.focus(); }
   });
 }
 
@@ -302,6 +323,7 @@ document.addEventListener("change", (e) => { if (e.target.id === "dFinish" && pr
 async function reload() {
   state.rows = await api("/api/collection");
   render();
+  if (typeof refreshStatsIfVisible === "function") refreshStatsIfVisible();
 }
 
 function sortVal(r, k) {
@@ -449,7 +471,7 @@ async function importBackup(e) {
 function initHover() {
   const img = $("#hoverImg");
   document.addEventListener("mouseover", (e) => {
-    const td = e.target.closest("td[data-img]");
+    const td = e.target.closest("[data-img]");
     if (!td || !td.dataset.img) { img.hidden = true; return; }
     img.src = td.dataset.img; img.hidden = false;
   });

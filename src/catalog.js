@@ -29,13 +29,33 @@ CREATE TABLE IF NOT EXISTS ${t} (
   finishes         TEXT,  -- JSON list
   image            TEXT,
   image_small      TEXT,
-  prices           TEXT   -- JSON object
+  prices           TEXT,  -- JSON object
+  colors           TEXT,  -- e.g. "WU", "" = colorless (front face for double-faced cards)
+  type_line        TEXT,
+  cmc              REAL,
+  set_type         TEXT,
+  variant          INTEGER -- 1 = promo / showcase / borderless / alt-art printing, 0 = regular set card
 )`;
+// columns added after the first release; older databases get them via ALTER + a one-time refresh
+const NEW_COLUMNS = { colors: "TEXT", type_line: "TEXT", cmc: "REAL", set_type: "TEXT", variant: "INTEGER" };
 const INDEXES = `
 CREATE INDEX IF NOT EXISTS catalog_name ON catalog (name);
 CREATE INDEX IF NOT EXISTS catalog_setnum ON catalog (set_code, collector_number);`;
 const COLUMNS = ["id", "name", "set_code", "set_name", "collector_number", "rarity", "lang",
-  "released_at", "layout", "finishes", "image", "image_small", "prices"];
+  "released_at", "layout", "finishes", "image", "image_small", "prices",
+  "colors", "type_line", "cmc", "set_type", "variant"];
+const WUBRG = "WUBRG";
+const VARIANT_FRAMES = ["showcase", "extendedart", "inverted", "etched"];
+
+function isVariant(c) {
+  return c.promo || c.variation || c.full_art || c.border_color === "borderless" ||
+    (c.frame_effects || []).some((f) => VARIANT_FRAMES.includes(f)) ? 1 : 0;
+}
+
+function colorsOf(c) {
+  const cols = c.colors ?? (c.card_faces || [])[0]?.colors ?? [];
+  return [...cols].sort((a, b) => WUBRG.indexOf(a) - WUBRG.indexOf(b)).join("");
+}
 
 function imageOf(card, size = "normal") {
   if (card.image_uris) return card.image_uris[size] ?? null;
@@ -55,6 +75,7 @@ function rowToCard(r) {
     collector_number: r.collector_number, rarity: r.rarity, lang: r.lang,
     released_at: r.released_at, finishes: JSON.parse(r.finishes || '["nonfoil"]'),
     image: r.image, image_small: r.image_small, prices: JSON.parse(r.prices || "{}"),
+    colors: r.colors, type_line: r.type_line, cmc: r.cmc, set_type: r.set_type, variant: r.variant,
   };
 }
 
@@ -65,7 +86,12 @@ class Catalog {
     this.db.exec("PRAGMA journal_mode=WAL");
     this.db.exec(tableDDL("catalog") + ";" + INDEXES +
       "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);");
+    const have = this.db.prepare("PRAGMA table_info(catalog)").all().map((c) => c.name);
+    const missing = Object.keys(NEW_COLUMNS).filter((c) => !have.includes(c));
+    for (const c of missing) this.db.exec(`ALTER TABLE catalog ADD COLUMN ${c} ${NEW_COLUMNS[c]}`);
     this.cards = this.db.prepare("SELECT COUNT(*) AS n FROM catalog").get().n;
+    // card data from an older version lacks the new fields: refetch once (the old data keeps working meanwhile)
+    this.needsRefresh = this.cards > 0 && missing.length > 0;
     this.onUpdated = null;
     this.running = false;
     this.status = { state: this.cards ? "ready" : "missing", phase: "", progress: 0, error: null, message: "" };
@@ -131,6 +157,36 @@ class Catalog {
     return out;
   }
 
+  /** Per set: number of distinct regular card names and all printings (for completion). */
+  setTotals(codes) {
+    if (!codes.length) return new Map();
+    const rows = this.db.prepare(`
+      SELECT set_code, MIN(set_name) AS set_name, MIN(released_at) AS released_at, MIN(set_type) AS set_type,
+             COUNT(DISTINCT CASE WHEN variant = 0 THEN name END) AS regular_names,
+             COUNT(*) AS printings
+      FROM catalog WHERE set_code IN (${codes.map(() => "?").join(",")}) GROUP BY set_code`).all(...codes);
+    return new Map(rows.map((r) => [r.set_code.toLowerCase(), r]));
+  }
+
+  /** Map set code -> Set of regular card names in that set. */
+  regularNames(codes) {
+    const out = new Map(codes.map((c) => [c.toLowerCase(), new Set()]));
+    if (!codes.length) return out;
+    for (const r of this.db.prepare(`SELECT DISTINCT set_code, name FROM catalog
+        WHERE variant = 0 AND set_code IN (${codes.map(() => "?").join(",")})`).all(...codes))
+      out.get(r.set_code.toLowerCase())?.add(r.name);
+    return out;
+  }
+
+  /** Regular cards of a set, one row per name (lowest collector number). */
+  setCards(code) {
+    return this.db.prepare(`
+      SELECT * FROM catalog WHERE set_code = ? AND variant = 0
+      ORDER BY length(collector_number), collector_number`).all(code)
+      .filter((r, i, all) => all.findIndex((x) => x.name === r.name) === i)
+      .map(rowToCard);
+  }
+
   // ------------------------------------------------------------------ update
   startUpdate(force = false) {
     if (this.running) return false;
@@ -192,7 +248,9 @@ class Catalog {
         const prices = Object.fromEntries(Object.entries(c.prices || {}).filter(([, v]) => v));
         batch.push([c.id, c.name, c.set, c.set_name, c.collector_number, c.rarity ?? null,
           c.lang ?? null, c.released_at ?? null, c.layout ?? null, JSON.stringify(c.finishes || ["nonfoil"]),
-          imageOf(c), imageOf(c, "small"), JSON.stringify(prices)]);
+          imageOf(c), imageOf(c, "small"), JSON.stringify(prices),
+          colorsOf(c), c.type_line ?? c.card_faces?.[0]?.type_line ?? null, c.cmc ?? null,
+          c.set_type ?? null, isVariant(c)]);
         if (batch.length >= 2000) flush(); // keeps the UI responsive between batches
       }
       if (batch.length) flush();
@@ -205,6 +263,7 @@ class Catalog {
       conn.prepare("INSERT OR REPLACE INTO meta VALUES ('downloaded_at', ?)").run(new Date().toISOString());
       conn.exec("COMMIT");
       this.cards = n;
+      this.needsRefresh = false;
       conn.exec("VACUUM");
       if (this.onUpdated) this.onUpdated();
       this._set({ state: "ready", phase: "", progress: 1, message: `Loaded ${n.toLocaleString("en")} cards.` });

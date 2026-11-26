@@ -97,6 +97,7 @@ app.whenReady().then(() => {
   collection = new Collection(path.join(dataDir, "collection.db"), catalog);
   catalog.onUpdated = () => collection.syncPrices();
   if (!catalog.usable()) catalog.startUpdate(); // first start: fetch the card database once
+  else if (catalog.needsRefresh) catalog.startUpdate(true); // card data from an older app version
 
   protocol.handle("app", handleRequest);
   createWindow();

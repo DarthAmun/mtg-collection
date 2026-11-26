@@ -1,21 +1,21 @@
 {
   "name": "mtg-collection",
   "productName": "MTG Collection",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Record your Magic: The Gathering collection and export it for selling",
   "main": "src/main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --linux",
-    "install-app": "npm run dist && bash scripts/install-linux.sh",
-    "uninstall-app": "bash scripts/install-linux.sh --uninstall"
+    "package": "electron-builder --linux"
   },
   "devDependencies": {
     "electron": "^45.4.1",
     "electron-builder": "^26.18.0"
   },
-  "author": "MTG Collection",
+  "author": {
+    "name": "DarthAmun"
+  },
   "build": {
     "appId": "local.mtg-collection",
     "productName": "MTG Collection",
@@ -26,21 +26,25 @@
       "package.json"
     ],
     "directories": {
-      "output": "dist"
+      "output": "release"
     },
     "linux": {
       "target": [
-        "dir"
+        "pacman"
       ],
       "category": "Utility",
       "icon": "build/icon.png",
+      "executableName": "mtg-collection",
+      "maintainer": "DarthAmun",
+      "syncDesktopName": true,
       "desktop": {
         "entry": {
           "Name": "MTG Collection",
-          "Comment": "Record your Magic: The Gathering collection"
+          "Comment": "Record your Magic: The Gathering collection",
+          "StartupWMClass": "mtg-collection"
         }
       },
-      "syncDesktopName": true
+      "description": "Record your Magic: The Gathering collection and export it for selling"
     },
     "win": {
       "target": [
@@ -56,5 +60,6 @@
       "category": "public.app-category.utilities"
     }
   },
-  "desktopName": "mtg-collection.desktop"
+  "desktopName": "mtg-collection.desktop",
+  "homepage": "https://github.com/DarthAmun/mtg-collection"
 }

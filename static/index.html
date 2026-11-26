@@ -9,6 +9,10 @@
 <body>
 <header>
   <h1>MTG Collection</h1>
+  <nav class="views" role="tablist" aria-label="View">
+    <button role="tab" data-view="collection" class="active">Collection</button>
+    <button role="tab" data-view="stats">Stats</button>
+  </nav>
   <div class="stats">
     <div><span id="statCards">0</span><small id="statCardsLabel">cards</small></div>
     <div><span id="statUnique">0</span><small>entries</small></div>
@@ -48,7 +52,7 @@
   </div>
 </header>
 
-<main>
+<main id="collectionView">
   <section class="panel add">
     <h2>Add cards</h2>
 
@@ -129,8 +133,14 @@
   </section>
 </main>
 
+<section id="statsView" class="stats-view" hidden>
+  <div id="statsBody"></div>
+</section>
+
 <img id="hoverImg" class="hover-img" alt="" hidden>
+<div id="tip" class="tip" role="tooltip" hidden></div>
 <div id="toast" class="toast" hidden></div>
 <script src="app.js"></script>
+<script src="stats.js"></script>
 </body>
 </html>

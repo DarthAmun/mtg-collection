@@ -103,6 +103,8 @@ class Collection {
         return card;
       }
       if (path === "/api/collection") return this.all();
+      if (path === "/api/stats") return this.stats();
+      if (path === "/api/stats/missing") return this.missing((qs.get("set") || "").trim());
     }
     if (method === "POST") {
       if (path === "/api/collection") return this.add(body);
@@ -195,6 +197,48 @@ class Collection {
     this.db.exec("COMMIT");
     if (this.catalog.usable()) this.syncPrices();
     return { imported: n };
+  }
+
+  // ------------------------------------------------------------------ stats
+  /**
+   * Collection rows enriched with card facts (colors, type, mana value…) plus per-set completion.
+   * Money is summed in the UI so the EUR/USD switch works without another request.
+   * Completion counts real cards only - proxies don't complete a set.
+   */
+  stats() {
+    const rows = this.all();
+    const cards = this.catalog.byIds(new Set(rows.map((r) => r.scryfall_id)));
+    const enriched = rows.map((r) => {
+      const c = cards.get(r.scryfall_id) || {};
+      return { ...r, colors: c.colors ?? null, type_line: c.type_line ?? null, cmc: c.cmc ?? null,
+        variant: c.variant ?? null, released_at: c.released_at ?? null };
+    });
+
+    const codes = [...new Set(rows.map((r) => r.set_code.toLowerCase()))];
+    const totals = this.catalog.setTotals(codes);
+    const regular = this.catalog.regularNames(codes);
+    const sets = codes.map((code) => {
+      const t = totals.get(code) || {};
+      const real = rows.filter((r) => r.set_code.toLowerCase() === code && !r.proxy);
+      const names = regular.get(code) || new Set();
+      return {
+        code, name: t.set_name ?? code.toUpperCase(), released_at: t.released_at ?? null, set_type: t.set_type ?? null,
+        regular_names: t.regular_names ?? 0,
+        owned_names: new Set(real.map((r) => r.name).filter((n) => names.has(n))).size,
+        printings: t.printings ?? 0,
+        owned_printings: new Set(real.map((r) => r.scryfall_id)).size,
+      };
+    });
+    return { rows: enriched, sets, has_card_facts: enriched.every((r) => r.colors !== null || !cards.has(r.scryfall_id)) };
+  }
+
+  /** Regular cards of a set you don't own yet (real copies only). */
+  missing(code) {
+    if (!code) throw new HttpError(400, "Set code required");
+    this.needCatalog();
+    const owned = new Set(this.db.prepare("SELECT DISTINCT name FROM cards WHERE set_code = ? COLLATE NOCASE AND proxy = 0")
+      .all(code).map((r) => r.name));
+    return this.catalog.setCards(code).filter((c) => !owned.has(c.name));
   }
 
   // ------------------------------------------------------------------ exports

@@ -8,24 +8,27 @@ A desktop app to record every Magic: The Gathering card you own and export the l
 - Your data lives in `~/.config/MTG Collection/` (`collection.db` = your cards, `scryfall.db` = card data).
   Reinstalling or updating the app never touches it. *Export → Open data folder* takes you there.
 
-## Install (Linux)
+## Install (Arch / CachyOS)
 
-Needs [Node.js](https://nodejs.org) once, to build the app.
+Needs [Node.js](https://nodejs.org) to build the package.
 
 ```bash
 npm install
-npm run install-app
+npm run package
+sudo pacman -U release/mtg-collection-<version>.pacman
 ```
 
-This builds the app and adds **MTG Collection** to your app menu (installed to `~/.local/share/mtg-collection`,
-no sudo). Run `npm run install-app` again after changing the code to update it; `npm run uninstall-app` removes it
-(your collection is kept). During development, `npm start` runs it straight from the source.
+**MTG Collection** then shows up in your app menu. To update, bump `version` in `package.json`, run
+`npm run package` again and install the new file the same way. `sudo pacman -R mtg-collection` uninstalls
+(your collection in `~/.config/MTG Collection` is kept). During development, `npm start` runs it straight from the source.
 
 ## Recording cards
 
 1. Set the **defaults** (quantity, finish, condition, language, proxy). They apply to every card you add and are remembered.
 2. **Set + number** (fastest for a pile of cards): type the set code and collector number from the bottom-left of
-   the card. The set stays filled in, so you can go `123 ⏎ 124 ⏎ 131 ⏎ …`. You can also type `mh3 123` into the number field.
+   the card. After each card the set field is selected again: type a new set to replace it, or press ⏎ to keep it
+   and jump to the number – so a pile goes `⏎ 123 ⏎ ⏎ 124 ⏎ …`. You can also type `mh3 123` into the number field.
+   The price of the card you just added is shown right away (highlighted from 10 on), handy for sorting out valuable cards.
 3. **Search by name**: pick the card, then click the exact printing (images shown).
 4. **Proxies**: tick *Proxy* in the defaults to record proxies (the defaults box turns purple as a reminder that
    it stays on). Existing entries can be switched with the *Proxy* checkbox in the table. Proxies are kept as separate
@@ -35,6 +38,19 @@ no sudo). Run `npm run install-app` again after changing the code to update it; 
 
 In the collection table you can change quantity, condition, language and notes, sort by any column
 (e.g. by *Total* to find your most valuable cards) and hover a name to see the card.
+
+## Stats
+
+The **Stats** tab (top left) shows:
+
+- collection value, average and median card price, how many cards are worth selling as singles (≥ 1) vs. bulk,
+  and how much of the value sits in your top 10 cards
+- value by colour, card type and rarity; cards per price range; mana curve; finish and condition
+- most valuable cards, most copies, and a few facts (oldest/newest card, foil share, …)
+- **sets and their completion** – how many of a set's different cards you own (any version; proxies don't count),
+  plus printings incl. showcase/borderless/promo versions. Click a set to see the missing cards and what completing it would cost.
+
+Proxies are never counted in values. Hover any bar for the exact numbers.
 
 ## Exports
 
@@ -64,6 +80,6 @@ collection when done. If an update fails, the old data keeps working.
 | `src/collection.js` | Your collection (SQLite via Node's built-in `node:sqlite`), API routes, export formats |
 | `src/catalog.js` | Downloads Scryfall bulk data and answers card lookups |
 | `static/` | The user interface (plain HTML/CSS/JS) |
-| `scripts/install-linux.sh` | Installs the built app + app-menu entry for the current user |
+| `static/stats.js` | The stats page |
 
 No native modules, so building needs nothing besides `npm install`.
