@@ -187,6 +187,19 @@ class Catalog {
       .map(rowToCard);
   }
 
+  /**
+   * Every printing of the given rarities in these sets whose best price (any finish/currency)
+   * reaches `floor` - the UI then filters by the exact threshold, finish and currency.
+   */
+  huntCards(codes, rarities, floor = 0.25) {
+    if (!codes.length || !rarities.length) return [];
+    const q = (a) => a.map(() => "?").join(",");
+    return this.db.prepare(`SELECT * FROM catalog WHERE set_code IN (${q(codes)}) AND rarity IN (${q(rarities)})
+      ORDER BY set_code, length(collector_number), collector_number`).all(...codes, ...rarities)
+      .map(rowToCard)
+      .filter((c) => Object.values(c.prices).some((v) => parseFloat(v) >= floor));
+  }
+
   // ------------------------------------------------------------------ update
   startUpdate(force = false) {
     if (this.running) return false;

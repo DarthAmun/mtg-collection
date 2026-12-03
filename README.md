@@ -46,6 +46,26 @@ sudo pacman -U release/mtg-collection-<version>.pacman
 - **Sort** by name, value, price, quantity, set, rarity or date added (or click a table column); **filter** by name,
   set or notes.
 - The list only draws what is on screen, so it stays fast with thousands of cards.
+- **Cards worth 1 € or more** – the last box at the top shows how much of your value sits in those cards. Click it
+  to list only them; click again (or the chip next to "Collection") to see everything.
+
+## Bulk hunter
+
+Pick a set you own cards from (or all of them) and see every common and uncommon worth more than a chosen price, with
+pictures, so you know what to dig out of a bulk box without entering all of it.
+
+- Choose rarities (C / U / R / M), the minimum price (0.50 – 10) and the sort order, or filter by name.
+- **Count foil prices** also lists cards whose foil version reaches the price.
+- **Special printings** adds promos, showcase, borderless and serialized versions (hidden by default).
+- **Hide cards I have** leaves out printings you already own; owned ones otherwise get a green frame.
+- **+ Add / + Foil** puts a card straight into your collection (with the quantity, condition and language set on
+  the Collection page).
+- **Copy list** copies the list as text, e.g. to keep on your phone while sorting.
+
+## Exporting only valuable cards
+
+In the Export menu, **Only cards worth** limits the CSV and text exports to cards worth at least 1, 5 or 10 each
+(in the currency you picked). The JSON backup always contains everything.
 
 ## Stats
 
@@ -88,6 +108,7 @@ collection when done. If an update fails, the old data keeps working.
 | `src/collection.js` | Your collection (SQLite via Node's built-in `node:sqlite`), API routes, export formats |
 | `src/catalog.js` | Downloads Scryfall bulk data and answers card lookups |
 | `static/` | The user interface (plain HTML/CSS/JS) |
+| `static/hunt.js` | Bulk hunter view |
 | `static/list.js` | The collection list: table/gallery, grouping, virtual scrolling, foil effect |
 | `static/stats.js` | The stats page |
 

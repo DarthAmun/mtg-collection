@@ -25,6 +25,10 @@
         <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
         Stats
       </button>
+      <button role="tab" data-view="hunt">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 8v6M8 11h6"/></svg>
+        Bulk hunter
+      </button>
     </nav>
 
     <div class="side-bottom">
@@ -75,11 +79,19 @@
                 <option value="only">Only proxies</option>
               </select>
             </label>
+            <label class="menu-opt">Only cards worth
+              <select id="exportMin">
+                <option value="0">any price</option>
+                <option value="1">1 or more each</option>
+                <option value="5">5 or more each</option>
+                <option value="10">10 or more each</option>
+              </select>
+            </label>
             <hr>
             <button class="menu-item" data-export="csv">CSV – full detail (spreadsheet / buyers)</button>
             <button class="menu-item" data-export="moxfield">CSV – Moxfield / Archidekt import</button>
             <button class="menu-item" data-export="text">Text list (4 Name (SET) 123)</button>
-            <button class="menu-item" data-export="json">JSON backup</button>
+            <button class="menu-item" data-export="json">JSON backup <small>(always everything)</small></button>
           </div>
         </div>
       </div>
@@ -92,9 +104,11 @@
     <main id="collectionView">
       <div class="kpis">
         <div class="kpi"><small id="statCardsLabel">Cards</small><span id="statCards">0</span></div>
-        <div class="kpi"><small>Entries</small><span id="statUnique">0</span></div>
-        <div class="kpi"><small>Different cards</small><span id="statNames">0</span></div>
-        <div class="kpi"><small>Estimated value</small><span id="statValue">–</span></div>
+        <div class="kpi"><small>Different cards</small><span id="statNames">0</span><em id="statUnique"></em></div>
+        <div class="kpi"><small>Total value</small><span id="statValue">–</span><em>everything except proxies</em></div>
+        <button class="kpi kpi-btn" id="kpiValuable" title="Show only these cards in the list">
+          <small id="statValuableLabel">Cards worth 1 € or more</small><span id="statValuable">–</span><em id="statValuableSub"></em>
+        </button>
       </div>
 
       <div class="work">
@@ -151,6 +165,7 @@
         <section class="panel coll">
           <div class="coll-head">
             <h2>Collection <small id="listCount"></small></h2>
+            <button id="priceChip" class="chip" hidden title="Remove this filter"></button>
             <div class="search-box">
               <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
               <input id="filter" type="search" placeholder="Filter by name, set, notes…">
@@ -219,6 +234,54 @@
     <section id="statsView" class="stats-view" hidden>
       <div id="statsBody"></div>
     </section>
+
+    <section id="huntView" class="hunt-view" hidden>
+      <div class="panel hunt-ctl">
+        <label class="fld wide">Set
+          <select id="huntSet"></select>
+        </label>
+        <div class="fld">Rarity
+          <div class="seg" id="huntRarity">
+            <button data-r="common" title="Common">C</button>
+            <button data-r="uncommon" title="Uncommon">U</button>
+            <button data-r="rare" title="Rare">R</button>
+            <button data-r="mythic" title="Mythic rare">M</button>
+          </div>
+        </div>
+        <label class="fld">Worth at least
+          <select id="huntMin">
+            <option value="0.5">0.50</option><option value="1" selected>1</option><option value="2">2</option>
+            <option value="5">5</option><option value="10">10</option>
+          </select>
+        </label>
+        <label class="fld">Sort
+          <select id="huntSort">
+            <option value="price">Most valuable first</option>
+            <option value="number">Set &amp; number</option>
+            <option value="name">Name</option>
+          </select>
+        </label>
+        <div class="fld">Name
+          <div class="search-box">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <input id="huntFilter" type="search" placeholder="Filter…">
+          </div>
+        </div>
+        <div class="fld toggles">
+          <label class="switch" title="Also list cards whose foil version reaches the price"><input type="checkbox" id="huntFoil"><span class="track"></span> Count foil prices</label>
+          <label class="switch" title="Also list promos, showcase, borderless, serialized and other special printings"><input type="checkbox" id="huntVariants"><span class="track"></span> Special printings</label>
+          <label class="switch" title="Hide printings you already have (real copies)"><input type="checkbox" id="huntHideOwned"><span class="track"></span> Hide cards I have</label>
+        </div>
+      </div>
+      <div class="hunt-sum">
+        <p id="huntSummary" class="subtitle"></p>
+        <button id="huntCopy" title="Copy the list as text, e.g. to print or keep on your phone">
+          <svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+          Copy list
+        </button>
+      </div>
+      <div id="huntGrid" class="hunt-grid"></div>
+    </section>
   </div>
 </div>
 
@@ -228,5 +291,6 @@
 <script src="app.js"></script>
 <script src="list.js"></script>
 <script src="stats.js"></script>
+<script src="hunt.js"></script>
 </body>
 </html>

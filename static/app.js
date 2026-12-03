@@ -12,6 +12,7 @@ const state = {
   rows: [],
   sort: { key: load("sortKey", "name"), desc: load("sortDesc", "0") === "1" },
   filter: "",
+  minPrice: 0, // list shows only cards worth at least this much each (0 = all)
   currency: load("currency", "eur"),
   recent: [],
 };
@@ -81,13 +82,15 @@ function initControls() {
   showProxy();
 
   // export: proxies option is appended to every export link
-  const ep = $("#exportProxies");
+  const ep = $("#exportProxies"), em = $("#exportMin");
   ep.value = load("exportProxies", "exclude");
   ep.addEventListener("change", () => save("exportProxies", ep.value));
+  em.value = load("exportMin", "0");
+  em.addEventListener("change", () => save("exportMin", em.value));
   document.querySelectorAll("[data-export]").forEach((b) => b.addEventListener("click", async () => {
     $("#exportMenu").hidden = true;
     try {
-      const { saved } = await window.desktop.saveExport(b.dataset.export, ep.value);
+      const { saved } = await window.desktop.saveExport(b.dataset.export, ep.value, Number(em.value), state.currency);
       if (saved) toast(`Saved ${saved.split(/[\\/]/).pop()} – click to show it`, () => window.desktop.showInFolder(saved));
     } catch (e) { toast("Export failed: " + e.message); }
   }));
@@ -109,6 +112,8 @@ function initControls() {
   $("#importFile").addEventListener("change", importBackup);
 
   $("#updateBtn").addEventListener("click", updateCatalog);
+  $("#kpiValuable").addEventListener("click", () => setMinPrice(state.minPrice ? 0 : VALUABLE));
+  $("#priceChip").addEventListener("click", () => setMinPrice(0));
 
   initSetForm();
   initNameSearch();
@@ -317,6 +322,7 @@ async function reload() {
   state.rows = await api("/api/collection");
   render();
   if (typeof refreshStatsIfVisible === "function") refreshStatsIfVisible();
+  if (typeof refreshHuntIfVisible === "function") refreshHuntIfVisible();
 }
 
 function sortVal(r, k) {
@@ -334,16 +340,34 @@ function render() {
   renderKpis();
 }
 
+const VALUABLE = 1; // "worth it" line, in the chosen currency
+
+function setMinPrice(v) {
+  state.minPrice = v;
+  render();
+}
+
 function renderKpis() {
   const total = state.rows.reduce((s, r) => s + r.quantity, 0);
   const value = state.rows.reduce((s, r) => s + (priceOf(r) ?? 0) * r.quantity, 0);
   const proxies = state.rows.reduce((s, r) => s + (r.proxy ? r.quantity : 0), 0);
   const names = new Set(state.rows.map((r) => r.name.toLowerCase())).size;
+  const top = state.rows.filter((r) => priceOf(r) >= VALUABLE);
+  const topCards = top.reduce((s, r) => s + r.quantity, 0);
+  const topValue = top.reduce((s, r) => s + priceOf(r) * r.quantity, 0);
   $("#statCards").textContent = total.toLocaleString();
   $("#statCardsLabel").textContent = proxies ? `Cards · ${proxies.toLocaleString()} proxies` : "Cards";
-  $("#statUnique").textContent = state.rows.length.toLocaleString();
+  $("#statUnique").textContent = `in ${state.rows.length.toLocaleString()} entries`;
   $("#statNames").textContent = names.toLocaleString();
   $("#statValue").textContent = state.rows.length ? money(value) : "–";
+  $("#statValuableLabel").textContent = `Cards worth ${money(VALUABLE)} or more`;
+  $("#statValuable").textContent = state.rows.length ? money(topValue) : "–";
+  $("#statValuableSub").textContent = state.rows.length
+    ? `${topCards.toLocaleString()} cards · ${value ? Math.round((topValue / value) * 100) : 0} % of the value` : "";
+  $("#kpiValuable").classList.toggle("on", state.minPrice > 0);
+  $("#kpiValuable").title = state.minPrice ? "Show all cards in the list again" : "Show only these cards in the list";
+  $("#priceChip").hidden = !state.minPrice;
+  $("#priceChip").textContent = `${money(state.minPrice)} or more ×`;
   $("#subtitle").textContent = state.rows.length
     ? `${total.toLocaleString()} cards in your collection, worth about ${money(value)}.`
     : "Let's record your first card.";

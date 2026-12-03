@@ -44,7 +44,9 @@ async function handleRequest(req) {
   if (!file.startsWith(STATIC + path.sep)) return new Response("Not found", { status: 404 });
   try {
     const data = await fs.promises.readFile(file);
-    return new Response(data, { headers: { "Content-Type": MIME[path.extname(file)] || "application/octet-stream" } });
+    // no-store: after an app update the new UI files must be used, never a cached copy
+    return new Response(data, { headers: { "Content-Type": MIME[path.extname(file)] || "application/octet-stream",
+      "Cache-Control": "no-store" } });
   } catch {
     return new Response("Not found", { status: 404 });
   }
@@ -72,8 +74,8 @@ function createWindow() {
   win.loadURL("app://mtg/index.html");
 }
 
-ipcMain.handle("export", async (_e, { format, proxies }) => {
-  const { filename, text } = collection.exportAs(format, proxies);
+ipcMain.handle("export", async (_e, { format, proxies, minPrice, currency }) => {
+  const { filename, text } = collection.exportAs(format, proxies, minPrice, currency);
   const ext = path.extname(filename).slice(1);
   const res = await dialog.showSaveDialog(win, {
     title: "Export collection",

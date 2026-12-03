@@ -104,6 +104,7 @@ class Collection {
       }
       if (path === "/api/collection") return this.all();
       if (path === "/api/stats") return this.stats();
+      if (path === "/api/hunt") return this.hunt(qs.get("sets") || "", qs.get("rarities") || "common,uncommon");
       if (path === "/api/stats/missing") return this.missing((qs.get("set") || "").trim());
     }
     if (method === "POST") {
@@ -241,13 +242,36 @@ class Collection {
     return this.catalog.setCards(code).filter((c) => !owned.has(c.name));
   }
 
+  // ------------------------------------------------------------------ hunt
+  /**
+   * Valuable cards of the given rarities in sets you own cards from (sets="" = all of them),
+   * plus how many real copies of each printing you already have.
+   */
+  hunt(sets, rarities) {
+    this.needCatalog();
+    const mine = this.db.prepare("SELECT DISTINCT lower(set_code) AS c FROM cards").all().map((r) => r.c);
+    const want = sets.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+    const codes = want.length ? want : mine;
+    const rar = rarities.split(",").filter((r) => ["common", "uncommon", "rare", "mythic"].includes(r));
+    const owned = {};
+    for (const r of this.db.prepare("SELECT scryfall_id, SUM(quantity) AS q FROM cards WHERE proxy = 0 GROUP BY scryfall_id").all())
+      owned[r.scryfall_id] = r.q;
+    return { cards: this.catalog.huntCards(codes, rar), owned };
+  }
+
   // ------------------------------------------------------------------ exports
-  /** Returns { filename, text }. proxies: "exclude" | "all" | "only" */
-  exportAs(format, proxies = "exclude") {
+  /**
+   * Returns { filename, text }. proxies: "exclude" | "all" | "only".
+   * minPrice > 0 keeps only cards worth at least that much each (in `currency`); a JSON backup is always complete.
+   */
+  exportAs(format, proxies = "exclude", minPrice = 0, currency = "eur") {
     let rows = this.all();
     if (proxies === "exclude") rows = rows.filter((r) => !r.proxy);
     else if (proxies === "only") rows = rows.filter((r) => r.proxy);
+    const min = format === "json" ? 0 : Number(minPrice) || 0;
+    if (min > 0) rows = rows.filter((r) => !r.proxy && (currency === "usd" ? r.price_usd : r.price_eur) >= min);
     const stamp = new Date().toISOString().slice(0, 10);
+    const tag = min > 0 ? `-over-${min}${currency === "usd" ? "usd" : "eur"}` : "";
 
     if (format === "json")
       return { filename: `mtg-collection-${stamp}.json`, text: JSON.stringify(rows, null, 2) };
@@ -255,7 +279,7 @@ class Collection {
     if (format === "text") {
       const lines = rows.map((r) => `${r.quantity} ${r.name} (${r.set_code.toUpperCase()}) ${r.collector_number}` +
         (r.finish === "foil" ? " *F*" : r.finish === "etched" ? " *E*" : "") + (r.proxy ? " *PROXY*" : ""));
-      return { filename: `mtg-collection-${stamp}.txt`, text: lines.join("\n") + "\n" };
+      return { filename: `mtg-collection${tag}-${stamp}.txt`, text: lines.join("\n") + "\n" };
     }
 
     const out = [];
@@ -282,7 +306,7 @@ class Collection {
     const cell = (v) => { const s = String(v ?? ""); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
     // BOM so Excel opens UTF-8 (accents, Japanese names) correctly
     const text = "﻿" + out.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
-    return { filename: `mtg-collection${format === "moxfield" ? "-moxfield" : ""}-${stamp}.csv`, text };
+    return { filename: `mtg-collection${format === "moxfield" ? "-moxfield" : ""}${tag}-${stamp}.csv`, text };
   }
 }
 

@@ -248,9 +248,11 @@ function refreshStatsIfVisible() { if (!$("#statsView").hidden) loadStats(); }
 function showView(view) {
   $("#collectionView").hidden = view !== "collection";
   $("#statsView").hidden = view !== "stats";
+  $("#huntView").hidden = view !== "hunt";
   document.querySelectorAll(".views button").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
   save("view", view);
   if (view === "stats") loadStats();
+  if (view === "hunt") loadHunt();
 }
 
 document.querySelectorAll(".views button").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
@@ -283,4 +285,4 @@ $("#currency").addEventListener("change", () => { if (!$("#statsView").hidden) r
   });
 })();
 
-showView(load("view", "collection"));
+document.addEventListener("DOMContentLoaded", () => showView(load("view", "collection")));

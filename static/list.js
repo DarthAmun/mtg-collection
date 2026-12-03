@@ -54,8 +54,9 @@ function groupSortVal(g, k) {
 }
 
 function buildItems() {
-  const { key, desc } = state.sort, dir = desc ? -1 : 1, f = state.filter;
+  const { key, desc } = state.sort, dir = desc ? -1 : 1, f = state.filter, min = state.minPrice;
   const rows = state.rows
+    .filter((r) => !min || priceOf(r) >= min)
     .filter((r) => !f || `${r.name} ${r.set_code} ${r.set_name} ${r.notes} ${r.proxy ? "proxy" : ""}`.toLowerCase().includes(f))
     .sort((a, b) => cmp(sortVal(a, key), sortVal(b, key)) * dir || a.name.localeCompare(b.name));
   if (!list.group) return { items: rows.map((row) => ({ row })), rows, names: null };
