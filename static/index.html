@@ -7,140 +7,226 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1>MTG Collection</h1>
-  <nav class="views" role="tablist" aria-label="View">
-    <button role="tab" data-view="collection" class="active">Collection</button>
-    <button role="tab" data-view="stats">Stats</button>
-  </nav>
-  <div class="stats">
-    <div><span id="statCards">0</span><small id="statCardsLabel">cards</small></div>
-    <div><span id="statUnique">0</span><small>entries</small></div>
-    <div><span id="statValue">–</span><small>est. value</small></div>
-    <div><span id="statDataDate">–</span><small>prices from</small></div>
-  </div>
-  <div class="actions">
-    <select id="currency" title="Currency for prices">
-      <option value="eur">EUR €</option>
-      <option value="usd">USD $</option>
-    </select>
-    <button id="updateBtn" title="Download the latest card data and prices from Scryfall">Update card data</button>
-    <div class="menu">
-      <button id="exportBtn" class="primary">Export ▾</button>
-      <div class="menu-list" id="exportMenu" hidden>
-        <label class="menu-opt">Proxies
-          <select id="exportProxies">
-            <option value="exclude">Leave out (sales list)</option>
-            <option value="all">Include, marked as proxy</option>
-            <option value="only">Only proxies</option>
-          </select>
-        </label>
-        <hr>
-        <button class="menu-item" data-export="csv">CSV – full detail (spreadsheet / buyers)</button>
-        <button class="menu-item" data-export="moxfield">CSV – Moxfield / Archidekt import</button>
-        <button class="menu-item" data-export="text">Text list (4 Name (SET) 123)</button>
-        <button class="menu-item" data-export="json">JSON backup</button>
-        <hr>
-        <label class="menu-item">Restore JSON backup…<input type="file" id="importFile" accept=".json" hidden></label>
-        <button class="menu-item" id="dataFolderBtn">Open data folder</button>
-      </div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><rect x="4" y="3" width="11" height="15" rx="2"/><path d="M9 6.5h10a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2"/></svg>
+      </span>
+      <span>MTG Collection</span>
     </div>
-  </div>
-  <div id="catBanner" class="banner" hidden>
-    <span id="catText"></span>
-    <progress id="catProg" max="1" value="0"></progress>
-  </div>
-</header>
 
-<main id="collectionView">
-  <section class="panel add">
-    <h2>Add cards</h2>
+    <nav class="views nav" role="tablist" aria-label="View">
+      <button role="tab" data-view="collection" class="active">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>
+        Collection
+      </button>
+      <button role="tab" data-view="stats">
+        <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        Stats
+      </button>
+    </nav>
 
-    <fieldset class="defaults">
-      <legend>Applied to every card you add</legend>
-      <label>Qty <input type="number" id="dQty" min="1" value="1"></label>
-      <label>Finish
-        <select id="dFinish"><option value="nonfoil">Non-foil</option><option value="foil">Foil</option><option value="etched">Etched</option></select>
+    <div class="side-bottom">
+      <div class="side-label">Card data</div>
+      <button id="updateBtn" class="side-item" title="Download the latest card data and prices from Scryfall">
+        <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
+        <span id="updateLabel">Update card data</span>
+      </button>
+      <div class="side-note">Prices from <b id="statDataDate">–</b></div>
+
+      <div class="side-label">Quick access</div>
+      <label class="side-item" title="Restore entries from a JSON backup (quantities are merged)">
+        <svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+        Restore JSON backup<input type="file" id="importFile" accept=".json" hidden>
       </label>
-      <label>Condition
-        <select id="dCond">
-          <option value="NM">NM</option><option value="LP">LP</option><option value="MP">MP</option>
-          <option value="HP">HP</option><option value="DMG">DMG</option>
+      <button id="dataFolderBtn" class="side-item">
+        <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        Open data folder
+      </button>
+      <label class="side-item side-select">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 8.5a4 4 0 1 0 0 7M7 11h6M7 13.5h6"/></svg>
+        Currency
+        <select id="currency" title="Currency for prices">
+          <option value="eur">EUR €</option>
+          <option value="usd">USD $</option>
         </select>
       </label>
-      <label class="lang">Language <select id="dLang"></select></label>
-      <label class="proxy-toggle" title="Mark the cards you add as proxies (not real cards)">
-        <input type="checkbox" id="dProxy"> Proxy
-      </label>
-    </fieldset>
-
-    <div class="tabs" role="tablist">
-      <button role="tab" data-tab="set" class="active">Set + number <kbd>fast</kbd></button>
-      <button role="tab" data-tab="name">Search by name</button>
     </div>
+  </aside>
 
-    <div class="tab" id="tab-set">
-      <p class="hint">Look at the bottom-left of the card: set code (e.g. <b>MH3</b>) and collector number (e.g. <b>123</b>). The set stays filled in, so you can type number → Enter → number → Enter.</p>
-      <form id="setForm" class="row">
-        <input id="setCode" placeholder="Set (e.g. MH3)" autocomplete="off" maxlength="6" required>
-        <input id="setNum" placeholder="No. (e.g. 123)" autocomplete="off" required>
-        <button class="primary" type="submit">Add</button>
-      </form>
-    </div>
-
-    <div class="tab" id="tab-name" hidden>
-      <div class="search">
-        <input id="nameInput" placeholder="Card name…" autocomplete="off">
-        <ul id="suggest" class="suggest" hidden></ul>
+  <div class="content">
+    <header class="topbar">
+      <div class="title">
+        <h1 id="greeting">Hello!</h1>
+        <p class="subtitle" id="subtitle">&nbsp;</p>
       </div>
-      <input id="printFilter" placeholder="Filter printings by set…" hidden>
-      <div id="prints" class="prints"></div>
-    </div>
+      <div class="actions">
+        <div class="menu">
+          <button id="exportBtn" class="primary">
+            <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            Export
+          </button>
+          <div class="menu-list" id="exportMenu" hidden>
+            <label class="menu-opt">Proxies
+              <select id="exportProxies">
+                <option value="exclude">Leave out (sales list)</option>
+                <option value="all">Include, marked as proxy</option>
+                <option value="only">Only proxies</option>
+              </select>
+            </label>
+            <hr>
+            <button class="menu-item" data-export="csv">CSV – full detail (spreadsheet / buyers)</button>
+            <button class="menu-item" data-export="moxfield">CSV – Moxfield / Archidekt import</button>
+            <button class="menu-item" data-export="text">Text list (4 Name (SET) 123)</button>
+            <button class="menu-item" data-export="json">JSON backup</button>
+          </div>
+        </div>
+      </div>
+      <div id="catBanner" class="banner" hidden>
+        <span id="catText"></span>
+        <progress id="catProg" max="1" value="0"></progress>
+      </div>
+    </header>
 
-    <div id="lastAdded" class="last" hidden></div>
+    <main id="collectionView">
+      <div class="kpis">
+        <div class="kpi"><small id="statCardsLabel">Cards</small><span id="statCards">0</span></div>
+        <div class="kpi"><small>Entries</small><span id="statUnique">0</span></div>
+        <div class="kpi"><small>Different cards</small><span id="statNames">0</span></div>
+        <div class="kpi"><small>Estimated value</small><span id="statValue">–</span></div>
+      </div>
 
-    <h3>Recently added <small>(this session)</small></h3>
-    <ul id="recent" class="recent"><li class="empty">Nothing yet.</li></ul>
-  </section>
+      <div class="work">
+        <section class="panel add">
+          <h2>Add cards</h2>
 
-  <section class="panel coll">
-    <div class="coll-head">
-      <h2>Collection</h2>
-      <input id="filter" type="search" placeholder="Filter by name, set, notes…">
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th data-sort="name">Name</th>
-            <th data-sort="set_code">Set</th>
-            <th data-sort="collector_number">No.</th>
-            <th data-sort="finish">Finish</th>
-            <th data-sort="condition">Cond.</th>
-            <th data-sort="language">Lang</th>
-            <th data-sort="proxy" title="Proxy (not a real card)">Proxy</th>
-            <th data-sort="quantity" class="num">Qty</th>
-            <th data-sort="price" class="num">Each</th>
-            <th data-sort="total" class="num">Total</th>
-            <th>Notes</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody id="rows"></tbody>
-      </table>
-      <p id="emptyColl" class="empty-coll">Your collection is empty. Add your first card on the left.</p>
-    </div>
-  </section>
-</main>
+          <fieldset class="defaults">
+            <legend>Applied to every card you add</legend>
+            <label>Qty <input type="number" id="dQty" min="1" value="1"></label>
+            <label>Finish
+              <select id="dFinish"><option value="nonfoil">Non-foil</option><option value="foil">Foil</option><option value="etched">Etched</option></select>
+            </label>
+            <label>Condition
+              <select id="dCond">
+                <option value="NM">NM</option><option value="LP">LP</option><option value="MP">MP</option>
+                <option value="HP">HP</option><option value="DMG">DMG</option>
+              </select>
+            </label>
+            <label class="lang">Language <select id="dLang"></select></label>
+            <label class="proxy-toggle" title="Mark the cards you add as proxies (not real cards)">
+              <input type="checkbox" id="dProxy"> Proxy
+            </label>
+          </fieldset>
 
-<section id="statsView" class="stats-view" hidden>
-  <div id="statsBody"></div>
-</section>
+          <div class="tabs seg" role="tablist">
+            <button role="tab" data-tab="set" class="active">Set + number</button>
+            <button role="tab" data-tab="name">Search by name</button>
+          </div>
+
+          <div class="tab" id="tab-set">
+            <p class="hint">Bottom-left of the card: set code (e.g. <b>MH3</b>) and collector number (e.g. <b>123</b>). After each card the set is selected again – type a new one, or press Enter to keep it.</p>
+            <form id="setForm" class="row">
+              <input id="setCode" placeholder="Set (e.g. MH3)" autocomplete="off" maxlength="6" required>
+              <input id="setNum" placeholder="No. (e.g. 123)" autocomplete="off" required>
+              <button class="primary" type="submit">Add</button>
+            </form>
+          </div>
+
+          <div class="tab" id="tab-name" hidden>
+            <div class="search">
+              <input id="nameInput" placeholder="Card name…" autocomplete="off">
+              <ul id="suggest" class="suggest" hidden></ul>
+            </div>
+            <input id="printFilter" placeholder="Filter printings by set…" hidden>
+            <div id="prints" class="prints"></div>
+          </div>
+
+          <div id="lastAdded" class="last" hidden></div>
+
+          <h3>Recently added <small>(this session)</small></h3>
+          <ul id="recent" class="recent"><li class="empty">Nothing yet.</li></ul>
+        </section>
+
+        <section class="panel coll">
+          <div class="coll-head">
+            <h2>Collection <small id="listCount"></small></h2>
+            <div class="search-box">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+              <input id="filter" type="search" placeholder="Filter by name, set, notes…">
+            </div>
+            <label class="sort-ctl">Sort
+              <select id="sortKey">
+                <option value="name">Name</option>
+                <option value="total">Total value</option>
+                <option value="price">Price each</option>
+                <option value="quantity">Quantity</option>
+                <option value="set_code">Set</option>
+                <option value="rarity">Rarity</option>
+                <option value="added_at">Recently added</option>
+              </select>
+              <button id="sortDir" class="icon-btn" title="Ascending / descending">↑</button>
+            </label>
+            <label class="switch" title="Show all versions of a card as one entry">
+              <input type="checkbox" id="groupToggle"><span class="track"></span> Group by name
+            </label>
+            <div class="seg" role="tablist" aria-label="Layout">
+              <button data-mode="table" title="Table">
+                <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+              </button>
+              <button data-mode="gallery" title="Gallery">
+                <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="9" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="scroller" id="tableWrap">
+            <table>
+              <colgroup>
+                <col><col style="width:54px"><col style="width:50px"><col style="width:62px"><col style="width:64px">
+                <col style="width:60px"><col style="width:46px"><col style="width:90px"><col style="width:80px">
+                <col style="width:86px"><col style="width:104px"><col style="width:32px">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th data-sort="name">Name</th>
+                  <th data-sort="set_code">Set</th>
+                  <th data-sort="collector_number">No.</th>
+                  <th data-sort="finish">Finish</th>
+                  <th data-sort="condition">Cond.</th>
+                  <th data-sort="language">Lang</th>
+                  <th data-sort="proxy" title="Proxy (not a real card)">Proxy</th>
+                  <th data-sort="quantity" class="num">Qty</th>
+                  <th data-sort="price" class="num">Each</th>
+                  <th data-sort="total" class="num">Total</th>
+                  <th>Notes</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+
+          <div class="scroller gallery-wrap" id="galleryWrap" hidden>
+            <div id="gallerySizer"><div id="gallery" class="gallery"></div></div>
+          </div>
+
+          <p id="emptyColl" class="empty-coll">Your collection is empty. Add your first card on the left.</p>
+        </section>
+      </div>
+    </main>
+
+    <section id="statsView" class="stats-view" hidden>
+      <div id="statsBody"></div>
+    </section>
+  </div>
+</div>
 
 <img id="hoverImg" class="hover-img" alt="" hidden>
 <div id="tip" class="tip" role="tooltip" hidden></div>
 <div id="toast" class="toast" hidden></div>
 <script src="app.js"></script>
+<script src="list.js"></script>
 <script src="stats.js"></script>
 </body>
 </html>

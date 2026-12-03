@@ -10,7 +10,7 @@ const FINISH_LABEL = { nonfoil: "Non-foil", foil: "Foil", etched: "Etched" };
 
 const state = {
   rows: [],
-  sort: { key: "name", desc: false },
+  sort: { key: load("sortKey", "name"), desc: load("sortDesc", "0") === "1" },
   filter: "",
   currency: load("currency", "eur"),
   recent: [],
@@ -109,13 +109,6 @@ function initControls() {
   $("#importFile").addEventListener("change", importBackup);
 
   $("#updateBtn").addEventListener("click", updateCatalog);
-  $("#filter").addEventListener("input", (e) => { state.filter = e.target.value.toLowerCase(); render(); });
-  document.querySelectorAll("th[data-sort]").forEach((th) =>
-    th.addEventListener("click", () => {
-      const k = th.dataset.sort;
-      state.sort = { key: k, desc: state.sort.key === k ? !state.sort.desc : false };
-      render();
-    }));
 
   initSetForm();
   initNameSearch();
@@ -330,53 +323,35 @@ function sortVal(r, k) {
   if (k === "price") return priceOf(r) ?? -1;
   if (k === "total") return (priceOf(r) ?? -1) * r.quantity;
   if (k === "collector_number") return parseInt(r.collector_number, 10) || 0;
+  if (k === "rarity") return ["common", "uncommon", "rare", "mythic", "special", "bonus"].indexOf(r.rarity);
+  if (k === "proxy") return r.proxy ? 1 : 0;
   const v = r[k];
   return typeof v === "string" ? v.toLowerCase() : v;
 }
 
 function render() {
-  const { key, desc } = state.sort;
-  document.querySelectorAll("th[data-sort]").forEach((th) => {
-    th.classList.toggle("sorted", th.dataset.sort === key);
-    th.classList.toggle("desc", th.dataset.sort === key && desc);
-  });
+  renderList(); // static/list.js: table or gallery, grouped or not
+  renderKpis();
+}
 
-  const f = state.filter;
-  const rows = state.rows
-    .filter((r) => !f || `${r.name} ${r.set_code} ${r.set_name} ${r.notes} ${r.proxy ? "proxy" : ""}`.toLowerCase().includes(f))
-    .sort((a, b) => {
-      const x = sortVal(a, key), y = sortVal(b, key);
-      return (x < y ? -1 : x > y ? 1 : 0) * (desc ? -1 : 1) || a.name.localeCompare(b.name);
-    });
-
-  $("#rows").innerHTML = rows.map((r) => {
-    const p = priceOf(r);
-    return `<tr data-id="${r.id}" class="${r.proxy ? "is-proxy" : ""}">
-      <td class="name" data-img="${esc(r.image || "")}"><span class="rarity ${esc(r.rarity)}" title="${esc(r.rarity)}"></span>${esc(r.name)}${r.proxy ? PROXY_BADGE : ""}</td>
-      <td title="${esc(r.set_name)}">${esc(r.set_code.toUpperCase())}</td>
-      <td>${esc(r.collector_number)}</td>
-      <td>${r.finish === "nonfoil" ? "–" : `<span class="badge-foil">${FINISH_LABEL[r.finish]}</span>`}</td>
-      <td><select data-f="condition">${CONDS.map((c) => `<option ${c === r.condition ? "selected" : ""}>${c}</option>`).join("")}</select></td>
-      <td><select data-f="language">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}" ${k === r.language ? "selected" : ""}>${k.toUpperCase()}</option>`).join("")}</select></td>
-      <td><input type="checkbox" data-f="proxy" ${r.proxy ? "checked" : ""} aria-label="Proxy"></td>
-      <td class="num"><span class="qty"><button data-q="-1" aria-label="One less">−</button><span>${r.quantity}</span><button data-q="1" aria-label="One more">+</button></span></td>
-      <td class="num">${money(p)}</td>
-      <td class="num">${p == null ? "–" : money(p * r.quantity)}</td>
-      <td><input class="notes" data-f="notes" value="${esc(r.notes)}" placeholder="—"></td>
-      <td><button class="del" title="Remove entry">✕</button></td>
-    </tr>`;
-  }).join("");
-  $("#emptyColl").hidden = state.rows.length > 0;
-  if (state.rows.length && !rows.length) { $("#emptyColl").hidden = false; $("#emptyColl").textContent = "No cards match the filter."; }
-  else $("#emptyColl").textContent = "Your collection is empty. Add your first card on the left.";
-
+function renderKpis() {
   const total = state.rows.reduce((s, r) => s + r.quantity, 0);
   const value = state.rows.reduce((s, r) => s + (priceOf(r) ?? 0) * r.quantity, 0);
   const proxies = state.rows.reduce((s, r) => s + (r.proxy ? r.quantity : 0), 0);
+  const names = new Set(state.rows.map((r) => r.name.toLowerCase())).size;
   $("#statCards").textContent = total.toLocaleString();
-  $("#statCardsLabel").textContent = proxies ? `cards · ${proxies} proxies` : "cards";
+  $("#statCardsLabel").textContent = proxies ? `Cards · ${proxies.toLocaleString()} proxies` : "Cards";
   $("#statUnique").textContent = state.rows.length.toLocaleString();
+  $("#statNames").textContent = names.toLocaleString();
   $("#statValue").textContent = state.rows.length ? money(value) : "–";
+  $("#subtitle").textContent = state.rows.length
+    ? `${total.toLocaleString()} cards in your collection, worth about ${money(value)}.`
+    : "Let's record your first card.";
+}
+
+function greet() {
+  const h = new Date().getHours();
+  $("#greeting").textContent = h < 5 ? "Good night!" : h < 12 ? "Good morning!" : h < 18 ? "Good afternoon!" : "Good evening!";
 }
 
 async function patchRow(id, body) {
@@ -388,24 +363,13 @@ async function patchRow(id, body) {
   await reload();
 }
 
-$("#rows").addEventListener("click", async (e) => {
-  const tr = e.target.closest("tr"); if (!tr) return;
-  const id = +tr.dataset.id, row = state.rows.find((r) => r.id === id);
-  const q = e.target.closest("[data-q]");
-  if (q) return patchRow(id, { quantity: row.quantity + +q.dataset.q });
-  if (e.target.closest(".del")) {
-    if (confirm(`Remove all ${row.quantity}× ${row.name} (${row.set_code.toUpperCase()})?`)) {
-      await api(`/api/collection/${id}`, { method: "DELETE" });
-      toast("Entry removed");
-      reload();
-    }
-  }
-});
-$("#rows").addEventListener("change", (e) => {
-  const f = e.target.dataset.f; if (!f) return;
-  const val = e.target.type === "checkbox" ? e.target.checked : e.target.value;
-  patchRow(+e.target.closest("tr").dataset.id, { [f]: val });
-});
+async function deleteRow(id) {
+  const row = state.rows.find((r) => r.id === id); if (!row) return;
+  if (!confirm(`Remove all ${row.quantity}× ${row.name} (${row.set_code.toUpperCase()})?`)) return;
+  await api(`/api/collection/${id}`, { method: "DELETE" });
+  toast("Entry removed");
+  reload();
+}
 
 // ---------------------------------------------------------------- misc actions
 // ---- local card database (Scryfall bulk data) status
@@ -427,7 +391,7 @@ async function pollCatalog() {
   const banner = $("#catBanner"), btn = $("#updateBtn");
 
   btn.disabled = busy;
-  btn.textContent = busy ? "Updating…" : "Update card data";
+  $("#updateLabel").textContent = busy ? "Updating…" : "Update card data";
   btn.title = s.data_from
     ? `Card data from ${new Date(s.data_from).toLocaleString()} (${s.cards.toLocaleString()} printings). Click to download the latest prices and sets.`
     : "Download card data from Scryfall";
@@ -483,6 +447,10 @@ function initHover() {
   });
 }
 
-initControls();
-reload();
-pollCatalog();
+// start once every script (list.js, stats.js) has loaded
+document.addEventListener("DOMContentLoaded", () => {
+  greet();
+  initControls();
+  reload();
+  pollCatalog();
+});

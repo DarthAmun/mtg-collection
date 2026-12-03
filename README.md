@@ -36,8 +36,16 @@ sudo pacman -U release/mtg-collection-<version>.pacman
 5. Adding the same printing with the same finish/condition/language/proxy status again just increases the quantity.
    Every add can be undone from *Recently added*.
 
-In the collection table you can change quantity, condition, language and notes, sort by any column
-(e.g. by *Total* to find your most valuable cards) and hover a name to see the card.
+## Browsing your collection
+
+- **Table or gallery** – switch with the two icons above the list. The table lets you change quantity, condition,
+  language, proxy status and notes; hover a name to see the card. The gallery shows the card pictures; hover a card
+  for − / + buttons. **Foils and etched foils shimmer** and catch the light as you move the mouse over them.
+- **Group by name** – shows all versions of a card (different sets, foil, condition …) as one entry with the total
+  quantity and value. Click a group to unfold its versions.
+- **Sort** by name, value, price, quantity, set, rarity or date added (or click a table column); **filter** by name,
+  set or notes.
+- The list only draws what is on screen, so it stays fast with thousands of cards.
 
 ## Stats
 
@@ -80,6 +88,7 @@ collection when done. If an update fails, the old data keeps working.
 | `src/collection.js` | Your collection (SQLite via Node's built-in `node:sqlite`), API routes, export formats |
 | `src/catalog.js` | Downloads Scryfall bulk data and answers card lookups |
 | `static/` | The user interface (plain HTML/CSS/JS) |
+| `static/list.js` | The collection list: table/gallery, grouping, virtual scrolling, foil effect |
 | `static/stats.js` | The stats page |
 
 No native modules, so building needs nothing besides `npm install`.

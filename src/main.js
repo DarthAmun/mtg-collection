@@ -1,5 +1,5 @@
 "use strict";
-const { app, BrowserWindow, protocol, ipcMain, dialog, shell, nativeTheme } = require("electron");
+const { app, BrowserWindow, protocol, ipcMain, dialog, shell } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 const { Catalog } = require("./catalog");
@@ -14,6 +14,9 @@ const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".
 protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
+
+// MTG_DATA_DIR lets you run a second copy on test data (development only)
+if (process.env.MTG_DATA_DIR) app.setPath("userData", process.env.MTG_DATA_DIR);
 
 // One window only: two copies writing the same database would be asking for trouble.
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -49,10 +52,10 @@ async function handleRequest(req) {
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1480, height: 920, minWidth: 760, minHeight: 500,
+    width: 1600, height: 960, minWidth: 760, minHeight: 500,
     title: "MTG Collection",
     icon: fs.existsSync(ICON) ? ICON : undefined,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? "#161514" : "#f4f2ee",
+    backgroundColor: "#0a0d12",
     autoHideMenuBar: true,
     show: false,
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true },
