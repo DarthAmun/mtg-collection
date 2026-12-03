@@ -3,6 +3,7 @@
 const { DatabaseSync } = require("node:sqlite");
 const { priceFor } = require("./catalog");
 const { PriceHistory } = require("./history");
+const importer = require("./importer");
 
 const CONDITIONS = { NM: "Near Mint", LP: "Lightly Played", MP: "Moderately Played", HP: "Heavily Played", DMG: "Damaged" };
 const LANGUAGES = {
@@ -116,6 +117,11 @@ class Collection {
     if (method === "POST") {
       if (path === "/api/collection") { this.history.fillNewCardsSoon(); return this.add(body); }
       if (path === "/api/catalog/update") return { started: cat.startUpdate(!!body.force), ...cat.info() };
+      if (path === "/api/import/preview") {
+        this.needCatalog();
+        return importer.preview(this.catalog, body.text, body.defaults || {}, body.pick === "newest" ? "newest" : "cheapest");
+      }
+      if (path === "/api/import/list") { this.history.fillNewCardsSoon(); return this.importList(body.items); }
       if (path === "/api/import") { this.history.fillNewCardsSoon(); return this.importBackup(body); }
       if (path === "/api/history/import") return { started: this.history.startImport(), ...this.history.info() };
     }
@@ -182,6 +188,23 @@ class Collection {
     const keys = Object.keys(f);
     this.db.prepare(`UPDATE cards SET ${keys.map((k) => k + " = ?").join(", ")} WHERE id = ?`).run(...keys.map((k) => f[k]), id);
     return this.get(id);
+  }
+
+  /** Add checked list items ({scryfall_id, quantity, finish, condition, language, proxy, notes}) in one go. */
+  importList(items) {
+    if (!Array.isArray(items) || !items.length) throw new HttpError(400, "Nothing to import");
+    this.needCatalog();
+    let entries = 0, cards = 0;
+    const failed = [];
+    this.db.exec("BEGIN");
+    try {
+      for (const it of items) {
+        try { const r = this.add(it); entries++; cards += r.added; }
+        catch (e) { failed.push(`${it.name || it.scryfall_id}: ${e.message}`); }
+      }
+      this.db.exec("COMMIT");
+    } catch (e) { this.db.exec("ROLLBACK"); throw e; }
+    return { entries, cards, failed };
   }
 
   importBackup(rows) {

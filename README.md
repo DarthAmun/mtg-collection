@@ -36,6 +36,21 @@ sudo pacman -U release/mtg-collection-<version>.pacman
 5. Adding the same printing with the same finish/condition/language/proxy status again just increases the quantity.
    Every add can be undone from *Recently added*.
 
+## Importing a list
+
+**Import a list…** (sidebar, or the link under "Add cards") adds many cards at once. Paste the list or choose / drop a
+file, then **Check list** shows what was recognised before anything is added.
+
+- Plain lists: `4 Lightning Bolt`, `2x Counterspell`
+- Arena / Moxfield / Archidekt text: `1 Sol Ring (C21) 263 *F*`, `*E*` for etched, `*PROXY*` for proxies
+- Set + number: `MH3 123`
+- CSV exports from Moxfield, Archidekt, ManaBox, Deckbox, Dragon Shield and this app (quantity, set, number, foil,
+  condition and language are read when the file has them)
+
+When a line gives no set, the cheapest (or newest) printing is picked and the line is marked, so you can check it.
+Defaults for finish, condition, language and proxy apply where the list doesn't say. Unrecognised lines are skipped
+and can be copied. Identical entries are merged by raising the quantity.
+
 ## Browsing your collection
 
 - **Table or gallery** – switch with the two icons above the list. The table lets you change quantity, condition,
@@ -120,6 +135,8 @@ collection when done. If an update fails, the old data keeps working.
 | `src/collection.js` | Your collection (SQLite via Node's built-in `node:sqlite`), API routes, export formats |
 | `src/catalog.js` | Downloads Scryfall bulk data and answers card lookups |
 | `static/` | The user interface (plain HTML/CSS/JS) |
+| `static/importlist.js` | Import a list dialog |
+| `src/importer.js` | List / CSV parsing and card matching |
 | `static/hunt.js` | Bulk hunter view |
 | `static/pricehist.js` | Price history chart, risers / fallers, daily price update |
 | `src/history.js` | Price history storage, MTGJSON import (streamed) |

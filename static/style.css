@@ -570,3 +570,58 @@ tr.child td.name { padding-left: 26px; color: var(--muted); }
   border: 1px solid var(--line-strong); padding: 5px 9px; border-radius: 7px; font-size: 12px; max-width: 320px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
 }
+
+/* ---------------------------------------------------------------- import dialog */
+.dlg {
+  width: min(980px, calc(100vw - 48px)); max-height: calc(100vh - 48px); padding: 0; color: var(--text);
+  background: var(--panel-solid); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+}
+.dlg[open] { display: flex; flex-direction: column; }
+.dlg::backdrop { background: rgba(4, 6, 9, .6); backdrop-filter: blur(3px); }
+.dlg.drop { outline: 2px dashed var(--accent); outline-offset: -8px; }
+.dlg-head { display: flex; align-items: center; padding: 16px 20px 0; }
+.dlg-head h2 { margin: 0; font-size: 17px; }
+.dlg-head .icon-btn { margin-left: auto; border-color: transparent; background: none; color: var(--muted); }
+.dlg-body { padding: 14px 20px 18px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.dlg-body .hint { margin: 0; }
+#impText {
+  width: 100%; height: 260px; resize: vertical; font: 13px/1.5 ui-monospace, "JetBrains Mono", Menlo, monospace;
+  background: rgba(255, 255, 255, .03); border: 1px solid var(--line-strong); border-radius: 9px; padding: 10px 12px; color: var(--text);
+}
+#impText:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.imp-file { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.btn-like {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .04); font-size: 13px;
+}
+.btn-like:hover { background: rgba(255, 255, 255, .08); }
+.imp-defaults { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px 12px; margin: 0; }
+.imp-defaults legend { color: var(--muted); font-size: 12px; padding: 0 4px; }
+.imp-defaults label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.imp-defaults select { padding: 5px 8px; color: var(--text); }
+.imp-defaults .proxy-toggle { flex-direction: row; align-items: center; gap: 6px; padding-bottom: 6px; }
+.imp-defaults .proxy-toggle input { accent-color: var(--proxy); }
+.dlg-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dlg-foot .primary { min-width: 140px; justify-content: center; }
+.imp-sum { display: grid; gap: 4px; font-size: 13.5px; }
+.imp-sum .bad { color: var(--danger); }
+.imp-sum .warn { color: #e8c170; }
+.imp-sum b { color: var(--text); }
+.imp-tools { display: flex; align-items: center; gap: 10px; }
+.imp-tools .seg button { padding: 4px 12px; font-size: 12.5px; white-space: nowrap; }
+.imp-table-wrap { overflow: auto; min-height: 120px; max-height: calc(100vh - 340px); border: 1px solid var(--line); border-radius: 10px; }
+.imp-table { min-width: 640px; font-size: 13px; }
+.imp-table th { position: sticky; top: 0; background: var(--panel-solid); z-index: 1; }
+.imp-table th:first-child, .imp-table td:first-child { text-align: center; }
+.imp-table tbody tr { height: auto; }
+.imp-table td { padding: 6px; white-space: normal; }
+.imp-table td small { display: block; font-size: 11.5px; color: var(--muted); }
+.imp-table td small.note { color: #e8c170; }
+.imp-table tr.off td { opacity: .45; }
+.imp-table tr.err td { color: var(--danger); background: rgba(242, 129, 122, .05); }
+.imp-table tr.err .raw { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: var(--text); }
+.imp-table input[type=checkbox] { accent-color: var(--accent); }
+.imp-table .center { text-align: center; padding: 18px; }
+button.link { background: none; border: 0; padding: 0; color: var(--accent-2); cursor: pointer; font: inherit; text-decoration: underline; text-underline-offset: 2px; }
+button.link:hover { background: none; color: var(--text); }
+.import-hint { margin: 14px 0 0; }

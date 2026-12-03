@@ -43,6 +43,10 @@
       </label>
 
       <div class="side-label">Quick access</div>
+      <button id="importListBtn" class="side-item" title="Add cards from a list or a CSV export (Moxfield, ManaBox, Deckbox …)">
+        <svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h7M4 6h.01M4 12h.01M4 18h.01"/></svg>
+        Import a list…
+      </button>
       <label class="side-item" title="Restore entries from a JSON backup (quantities are merged)">
         <svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
         Restore JSON backup<input type="file" id="importFile" accept=".json" hidden>
@@ -160,6 +164,8 @@
           </div>
 
           <div id="lastAdded" class="last" hidden></div>
+
+          <p class="hint import-hint">Have a list already? <button class="link" id="importListBtn2">Import a list or CSV</button></p>
 
           <h3>Recently added <small>(this session)</small></h3>
           <ul id="recent" class="recent"><li class="empty">Nothing yet.</li></ul>
@@ -289,6 +295,48 @@
   </div>
 </div>
 
+<dialog id="importDlg" class="dlg">
+  <div class="dlg-head">
+    <h2>Import a list</h2>
+    <button class="icon-btn" id="impClose" title="Close">✕</button>
+  </div>
+
+  <div id="impStep1" class="dlg-body">
+    <p class="hint">Paste a list or choose a file. Works with plain lists (<b>4 Lightning Bolt</b>), Arena / Moxfield / Archidekt
+      exports (<b>1 Sol Ring (C21) 263 *F*</b>), set + number lines (<b>MH3 123</b>) and CSV exports from Moxfield, Archidekt,
+      ManaBox, Deckbox, Dragon Shield or this app.</p>
+    <textarea id="impText" spellcheck="false" placeholder="4 Lightning Bolt&#10;1 Sol Ring (C21) 263&#10;2x Counterspell *F*&#10;MH3 123"></textarea>
+    <div class="imp-file">
+      <label class="btn-like">Choose file…<input type="file" id="impFile" accept=".txt,.csv,.tsv,.dec,.dek,.text" hidden></label>
+      <span id="impFileName" class="dim"></span>
+    </div>
+    <fieldset class="imp-defaults">
+      <legend>When the list doesn't say</legend>
+      <label>Finish <select id="impFinish"><option value="nonfoil">Non-foil</option><option value="foil">Foil</option><option value="etched">Etched</option></select></label>
+      <label>Condition <select id="impCond"><option>NM</option><option>LP</option><option>MP</option><option>HP</option><option>DMG</option></select></label>
+      <label>Language <select id="impLang"></select></label>
+      <label>No set given
+        <select id="impPick"><option value="cheapest">cheapest printing</option><option value="newest">newest printing</option></select></label>
+      <label class="proxy-toggle"><input type="checkbox" id="impProxy"> Proxies</label>
+    </fieldset>
+    <div class="dlg-foot"><span class="dim" id="impCount"></span><button class="primary" id="impCheck">Check list</button></div>
+  </div>
+
+  <div id="impStep2" class="dlg-body" hidden>
+    <div class="imp-sum" id="impSummary"></div>
+    <div class="imp-tools">
+      <div class="seg" id="impView"><button data-v="all" class="active">All</button><button data-v="issues">Needs a look</button></div>
+      <button id="impCopyBad" hidden>Copy unrecognised lines</button>
+    </div>
+    <div class="imp-table-wrap"><table class="imp-table">
+      <colgroup><col style="width:34px"><col style="width:46px"><col><col style="width:110px"><col style="width:78px"><col style="width:84px"><col style="width:84px"></colgroup>
+      <thead><tr><th><input type="checkbox" id="impAll" checked title="Select all"></th><th class="num">Qty</th><th>Card</th><th>Set</th><th>Finish</th><th>Cond. · Lang</th><th class="num">Each</th></tr></thead>
+      <tbody id="impRows"></tbody>
+    </table></div>
+    <div class="dlg-foot"><button id="impBack">← Back</button><button class="primary" id="impGo">Import</button></div>
+  </div>
+</dialog>
+
 <img id="hoverImg" class="hover-img" alt="" hidden>
 <div id="tip" class="tip" role="tooltip" hidden></div>
 <div id="toast" class="toast" hidden></div>
@@ -297,5 +345,6 @@
 <script src="stats.js"></script>
 <script src="hunt.js"></script>
 <script src="pricehist.js"></script>
+<script src="importlist.js"></script>
 </body>
 </html>
