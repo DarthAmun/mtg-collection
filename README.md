@@ -49,6 +49,18 @@ sudo pacman -U release/mtg-collection-<version>.pacman
 - **Cards worth 1 € or more** – the last box at the top shows how much of your value sits in those cards. Click it
   to list only them; click again (or the chip next to "Collection") to see everything.
 
+## Price history
+
+The Stats page starts with **Collection value over time**: what your current collection was worth on each day
+(1 week / 1 month / 3 months / all), plus the cards that rose and fell the most, each with a small price curve.
+
+- **Update prices daily** (sidebar, on by default) fetches Scryfall's new prices once a day while the app is open
+  and records your cards' prices, so the history grows day by day.
+- **Load 90-day price history** fills in the past from [MTGJSON](https://mtgjson.com) (Cardmarket € / TCGplayer $),
+  one download of about 165 MB. The files stay in the data folder (`mtgjson/`), so cards you add later get their
+  90 days automatically in the background, without downloading again (the files are refreshed when older than two
+  weeks). MTGJSON curves are scaled to meet Scryfall's price, so switching sources causes no false jumps.
+
 ## Bulk hunter
 
 Pick a set you own cards from (or all of them) and see every common and uncommon worth more than a chosen price, with
@@ -109,6 +121,8 @@ collection when done. If an update fails, the old data keeps working.
 | `src/catalog.js` | Downloads Scryfall bulk data and answers card lookups |
 | `static/` | The user interface (plain HTML/CSS/JS) |
 | `static/hunt.js` | Bulk hunter view |
+| `static/pricehist.js` | Price history chart, risers / fallers, daily price update |
+| `src/history.js` | Price history storage, MTGJSON import (streamed) |
 | `static/list.js` | The collection list: table/gallery, grouping, virtual scrolling, foil effect |
 | `static/stats.js` | The stats page |
 

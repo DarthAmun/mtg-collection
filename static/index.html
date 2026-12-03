@@ -38,6 +38,9 @@
         <span id="updateLabel">Update card data</span>
       </button>
       <div class="side-note">Prices from <b id="statDataDate">–</b></div>
+      <label class="switch side-switch" title="Fetch new prices from Scryfall automatically once a day (needed for a day-by-day price history)">
+        <input type="checkbox" id="autoUpdate"><span class="track"></span> Update prices daily
+      </label>
 
       <div class="side-label">Quick access</div>
       <label class="side-item" title="Restore entries from a JSON backup (quantities are merged)">
@@ -232,6 +235,7 @@
     </main>
 
     <section id="statsView" class="stats-view" hidden>
+      <div id="historyBody"></div>
       <div id="statsBody"></div>
     </section>
 
@@ -292,5 +296,6 @@
 <script src="list.js"></script>
 <script src="stats.js"></script>
 <script src="hunt.js"></script>
+<script src="pricehist.js"></script>
 </body>
 </html>

@@ -100,7 +100,9 @@ app.whenReady().then(() => {
   fs.mkdirSync(dataDir, { recursive: true });
   catalog = new Catalog(path.join(dataDir, "scryfall.db"));
   collection = new Collection(path.join(dataDir, "collection.db"), catalog);
-  catalog.onUpdated = () => collection.syncPrices();
+  catalog.onUpdated = () => { collection.syncPrices(); collection.history.snapshot(); };
+  try { collection.history.snapshot(); } catch (e) { console.error(e); } // today's prices into the price history
+  collection.history.fillNewCardsSoon(10000); // cards added since the history import (from the saved files)
   if (!catalog.usable()) catalog.startUpdate(); // first start: fetch the card database once
   else if (catalog.needsRefresh) catalog.startUpdate(true); // card data from an older app version
 

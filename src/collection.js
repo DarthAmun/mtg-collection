@@ -2,6 +2,7 @@
 /** Your collection (SQLite), the API the UI talks to, and the export formats. */
 const { DatabaseSync } = require("node:sqlite");
 const { priceFor } = require("./catalog");
+const { PriceHistory } = require("./history");
 
 const CONDITIONS = { NM: "Near Mint", LP: "Lightly Played", MP: "Moderately Played", HP: "Heavily Played", DMG: "Damaged" };
 const LANGUAGES = {
@@ -52,6 +53,7 @@ class Collection {
     this.db.exec("PRAGMA journal_mode=WAL");
     this.db.exec(SCHEMA);
     this.catalog = catalog;
+    this.history = new PriceHistory(this.db, catalog, require("node:path").join(require("node:path").dirname(path), "mtgjson"));
   }
 
   all() {
@@ -104,13 +106,18 @@ class Collection {
       }
       if (path === "/api/collection") return this.all();
       if (path === "/api/stats") return this.stats();
+      if (path === "/api/history") return this.history.summary(qs.get("currency"));
+      if (path === "/api/history/status") return this.history.info();
       if (path === "/api/hunt") return this.hunt(qs.get("sets") || "", qs.get("rarities") || "common,uncommon");
       if (path === "/api/stats/missing") return this.missing((qs.get("set") || "").trim());
     }
+    // everything below may change the collection: the price history summary must be recomputed
+    this.history.version++;
     if (method === "POST") {
-      if (path === "/api/collection") return this.add(body);
+      if (path === "/api/collection") { this.history.fillNewCardsSoon(); return this.add(body); }
       if (path === "/api/catalog/update") return { started: cat.startUpdate(!!body.force), ...cat.info() };
-      if (path === "/api/import") return this.importBackup(body);
+      if (path === "/api/import") { this.history.fillNewCardsSoon(); return this.importBackup(body); }
+      if (path === "/api/history/import") return { started: this.history.startImport(), ...this.history.info() };
     }
     const m = path.match(/^\/api\/collection\/(\d+)$/);
     if (m && method === "PATCH") return this.patch(+m[1], body);

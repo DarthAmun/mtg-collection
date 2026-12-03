@@ -231,6 +231,7 @@ async function toggleSet(code) {
 }
 
 async function loadStats() {
+  loadHistory(); // static/pricehist.js
   try {
     statsState.data = await api("/api/stats");
     statsState.missing = {};

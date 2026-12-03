@@ -482,6 +482,49 @@ tr.child td.name { padding-left: 26px; color: var(--muted); }
 .missing-list .mp { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
 .missing-list .rarity { margin: 0; }
 
+/* ---------------------------------------------------------------- price history */
+.side-switch { padding: 8px 10px 2px; font-size: 12.5px; }
+.stat-card.hist { margin-bottom: 14px; }
+.hist-head { display: flex; align-items: center; gap: 12px; }
+.hist-head h3 { margin: 0; }
+.hist-head .seg { margin-left: auto; }
+.hist-head .seg button { padding: 4px 11px; font-size: 12.5px; }
+.hist-now { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; margin: 10px 0 6px; font-size: 13px; }
+.hist-val { font-size: 28px; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.chg { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.chg.up { color: var(--ok); } .chg.down { color: var(--danger); } .chg.flat { color: var(--muted); font-weight: 500; }
+.chg.big { font-size: 14px; }
+.hist-chart { position: relative; width: 100%; }
+.hist-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.hist-svg .grid { stroke: var(--line); stroke-width: 1; }
+.hist-svg .ylab, .hist-svg .xlab { fill: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; }
+.hist-svg .ylab { text-anchor: end; }
+.hist-svg .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.hist-svg .area { fill: var(--accent); opacity: .1; }
+.hist-svg .cross { stroke: var(--line-strong); stroke-width: 1; }
+.hist-svg .dot { fill: var(--accent); stroke: var(--panel-solid); stroke-width: 2; }
+.hist-svg .hit { fill: transparent; stroke: none; cursor: crosshair; }
+.hist-svg text { stroke: none; }
+.hist-svg .cross, .hist-svg .dot { visibility: hidden; }
+.hist-chart.hover .cross, .hist-chart.hover .dot { visibility: visible; }
+.hist-tip {
+  position: absolute; top: -6px; pointer-events: none; display: grid; gap: 1px; padding: 6px 10px; border-radius: 8px;
+  background: var(--panel-solid); border: 1px solid var(--line-strong); box-shadow: 0 8px 24px rgba(0, 0, 0, .45); font-size: 12px; white-space: nowrap;
+}
+.hist-tip b { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hist-tip small { color: var(--muted); }
+.hist-note { margin: 12px 0 0; font-size: 12px; }
+.hist-import { margin-top: 12px; display: grid; gap: 8px; justify-items: start; max-width: 640px; }
+.hist-import progress { width: 100%; accent-color: var(--accent); }
+.hist-import .err { color: var(--danger); }
+.hist-movers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 900px) { .hist-movers { grid-template-columns: 1fr; } }
+.hist-movers .card-line { gap: 12px; }
+.spark { flex: none; width: 64px; height: 20px; }
+.spark polyline { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linejoin: round; }
+.hist-movers .cl-right { min-width: 128px; }
+.stat-card h3 small { font-weight: 400; font-size: 12px; margin-left: 4px; }
+
 /* ---------------------------------------------------------------- bulk hunter */
 .hunt-view { flex: 1; min-height: 0; overflow: auto; padding: 0 28px 40px; }
 .hunt-ctl { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-end; position: sticky; top: 0; z-index: 5; background: var(--panel-solid); }
